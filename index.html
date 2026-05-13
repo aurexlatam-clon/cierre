@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUREX — Módulo de Cierres</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold:   #D4A843;
+    --gold2:  #F0C866;
+    --bg:     #0A0A0A;
+    --card:   #141414;
+    --card2:  #1C1C1C;
+    --border: #262626;
+    --border2:#303030;
+    --white:  #F0EDE8;
+    --muted:  #777;
+    --muted2: #AAA;
+
+    --wa:  #5BC4A0; --wa-bg: rgba(91,196,160,.08);  --wa-b: rgba(91,196,160,.22);
+    --zm:  #5B9BD5; --zm-bg: rgba(91,155,213,.08);  --zm-b: rgba(91,155,213,.22);
+    --pz:  #A97BD4; --pz-bg: rgba(169,123,212,.08); --pz-b: rgba(169,123,212,.22);
+    --re:  #E07070; --re-bg: rgba(224,112,112,.08); --re-b: rgba(224,112,112,.22);
+    --ok:  #5BC4A0;
+    --no:  #E07070;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg); color:var(--white);
+    font-family:'Lato',sans-serif; font-size:15px; line-height:1.65;
+    max-width:600px; margin:0 auto;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background:#000; padding:48px 24px 36px;
+    text-align:center; border-bottom:1px solid var(--border);
+    position:relative; overflow:hidden;
+  }
+  .header::before {
+    content:''; position:absolute; top:-80px; left:50%; transform:translateX(-50%);
+    width:420px; height:420px;
+    background:radial-gradient(circle, rgba(212,168,67,.11) 0%, transparent 65%);
+    pointer-events:none;
+  }
+  .h-mod { font-family:'Syne',sans-serif; font-size:10px; font-weight:700; letter-spacing:5px; color:var(--gold); text-transform:uppercase; margin-bottom:16px; }
+  .h-title { font-family:'Syne',sans-serif; font-size:30px; font-weight:800; color:#fff; line-height:1.1; margin-bottom:14px; }
+  .h-title span { color:var(--gold); }
+  .h-sub { font-size:14px; color:var(--muted2); font-weight:300; max-width:360px; margin:0 auto; line-height:1.6; }
+
+  /* ── ALERTA INTRO ── */
+  .alerta {
+    margin:20px 16px; background:#1A1200;
+    border:1px solid rgba(212,168,67,.3); border-left:3px solid var(--gold);
+    border-radius:12px; padding:18px 18px;
+  }
+  .alerta-tag { font-family:'Syne',sans-serif; font-size:10px; font-weight:800; letter-spacing:3px; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+  .alerta-text { font-size:14px; color:#C8B87A; line-height:1.65; }
+  .alerta-text strong { color:var(--gold2); }
+
+  /* ── MAPA NAVEGABLE ── */
+  .mapa-wrap {
+    margin:0 16px 24px; background:var(--card);
+    border:1px solid var(--border2); border-radius:14px; overflow:hidden;
+  }
+  .mapa-title {
+    padding:13px 18px; background:var(--card2);
+    border-bottom:1px solid var(--border);
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:800;
+    letter-spacing:2px; text-transform:uppercase; color:var(--muted2);
+  }
+  .mapa-row {
+    display:flex; align-items:center; gap:12px;
+    padding:13px 18px; border-bottom:1px solid var(--border);
+    cursor:pointer; transition:background .15s;
+    text-decoration:none;
+  }
+  .mapa-row:last-child { border-bottom:none; }
+  .mapa-row:hover { background:rgba(255,255,255,.03); }
+  .mapa-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .mapa-num { font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:1px; flex-shrink:0; width:38px; }
+  .mapa-nombre { font-size:13px; font-weight:700; color:var(--white); flex:1; }
+  .mapa-arr { font-size:12px; color:var(--muted); }
+
+  /* ── SEPARADOR ── */
+  .sep { height:6px; background:#0D0D0D; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin:4px 0; }
+
+  /* ── SECCIÓN HEADER ── */
+  .sec-head { padding:28px 16px 0; }
+  .sec-badge {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:6px 14px; border-radius:20px;
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:800;
+    letter-spacing:1px; text-transform:uppercase;
+    margin-bottom:12px; border:1px solid;
+  }
+  .sec-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:#fff; line-height:1.2; margin-bottom:6px; }
+  .sec-intro { font-size:14px; color:var(--muted2); margin-bottom:18px; line-height:1.55; }
+
+  /* Badge colors */
+  .bwa { color:var(--wa); border-color:var(--wa-b); background:var(--wa-bg); }
+  .bzm { color:var(--zm); border-color:var(--zm-b); background:var(--zm-bg); }
+  .bpz { color:var(--pz); border-color:var(--pz-b); background:var(--pz-bg); }
+  .bre { color:var(--re); border-color:var(--re-b); background:var(--re-bg); }
+  .bgold { color:var(--gold); border-color:rgba(212,168,67,.3); background:rgba(212,168,67,.07); }
+
+  /* ── REGLA ORO ── */
+  .regla-oro {
+    margin:0 16px 16px; border-radius:10px;
+    padding:14px 16px; display:flex; gap:12px; align-items:flex-start; border:1px solid;
+  }
+  .ro-icon { font-size:18px; flex-shrink:0; }
+  .ro-label { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:4px; }
+  .ro-text { font-size:14px; color:var(--white); line-height:1.5; }
+  .ro-text strong { color:inherit; }
+  .ro-wa { background:var(--wa-bg); border-color:var(--wa-b); }
+  .ro-wa .ro-label { color:var(--wa); }
+  .ro-zm { background:var(--zm-bg); border-color:var(--zm-b); }
+  .ro-zm .ro-label { color:var(--zm); }
+  .ro-pz { background:var(--pz-bg); border-color:var(--pz-b); }
+  .ro-pz .ro-label { color:var(--pz); }
+  .ro-gold { background:rgba(212,168,67,.06); border-color:rgba(212,168,67,.2); }
+  .ro-gold .ro-label { color:var(--gold); }
+
+  /* ── PASO LABEL ── */
+  .paso-label {
+    font-family:'Syne',sans-serif; font-size:10px; font-weight:800;
+    letter-spacing:3px; text-transform:uppercase; padding:0 16px;
+    margin-bottom:10px;
+  }
+
+  /* ── MSG CARD ── */
+  .msg-card {
+    background:var(--card); border:1px solid var(--border2);
+    border-radius:14px; margin:0 16px 14px; overflow:hidden;
+  }
+  .msg-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 16px; background:var(--card2);
+    border-bottom:1px solid var(--border);
+  }
+  .msg-bar-left { display:flex; align-items:center; gap:10px; }
+  .msg-num {
+    width:26px; height:26px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Syne',sans-serif; font-size:12px; font-weight:800;
+  }
+  .msg-bar-name { font-size:13px; font-weight:700; color:var(--white); }
+  .msg-bar-tag { font-size:11px; color:var(--muted); }
+  .msg-body { padding:16px; }
+
+  .burbuja {
+    background:#1E1E1E; border:1px solid #2A2A2A;
+    border-radius:4px 12px 12px 12px;
+    padding:14px 16px; font-size:14px; color:#DDD;
+    line-height:1.72; white-space:pre-wrap; margin-bottom:10px;
+  }
+
+  .copy-btn {
+    display:flex; align-items:center; justify-content:center;
+    gap:8px; width:100%; background:var(--gold); color:#000;
+    border:none; border-radius:8px; padding:11px 16px;
+    font-family:'Syne',sans-serif; font-size:13px; font-weight:800;
+    cursor:pointer; margin-bottom:14px;
+    transition:opacity .15s, transform .1s;
+  }
+  .copy-btn:active { transform:scale(.98); opacity:.8; }
+  .copy-btn.ok { background:#5BC4A0; color:#fff; }
+
+  /* ── INSIGHT ── */
+  .insight {
+    display:flex; gap:10px; align-items:flex-start;
+    background:#181208; border:1px solid rgba(212,168,67,.15);
+    border-radius:8px; padding:12px 14px; margin-bottom:10px;
+  }
+  .insight-icon { font-size:15px; flex-shrink:0; margin-top:1px; }
+  .insight-text { font-size:13px; color:#BBA870; line-height:1.55; }
+  .insight-text strong { color:var(--gold); display:block; margin-bottom:2px; font-size:11px; letter-spacing:1px; text-transform:uppercase; }
+
+  /* ── ÁRBOL DE DECISIÓN ── */
+  .arbol {
+    background:var(--card); border:1px solid var(--border2);
+    border-radius:14px; margin:0 16px 14px; overflow:hidden;
+  }
+  .arbol-hdr {
+    padding:12px 16px; background:var(--card2);
+    border-bottom:1px solid var(--border);
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:800;
+    color:var(--gold); letter-spacing:2px; text-transform:uppercase;
+  }
+  .rama { border-bottom:1px solid var(--border); }
+  .rama:last-child { border-bottom:none; }
+  .rama-hdr {
+    display:flex; align-items:center; gap:10px;
+    padding:13px 16px;
+  }
+  .rama-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .rama-if { font-size:13px; font-weight:700; color:var(--white); }
+  .rama-body { padding:0 16px 16px; }
+  .rama-sublabel { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+
+  /* ── MINI TIPS ── */
+  .etips { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .etip { display:flex; gap:9px; align-items:flex-start; }
+  .etip-dot {
+    width:20px; height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; flex-shrink:0; margin-top:1px;
+  }
+  .dok { background:rgba(91,196,160,.15); color:var(--ok); }
+  .dno { background:rgba(224,112,112,.15); color:var(--no); }
+  .etip-text { font-size:13px; color:var(--muted); line-height:1.5; }
+  .etip-text b { color:var(--white); font-weight:700; }
+
+  /* ── TABLA DE RESPUESTAS RÁPIDAS ── */
+  .tabla-wrap {
+    margin:0 16px 16px; background:var(--card);
+    border:1px solid var(--border2); border-radius:14px; overflow:hidden;
+  }
+  .tabla-hdr {
+    padding:12px 16px; background:var(--card2);
+    border-bottom:1px solid var(--border);
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:800;
+    letter-spacing:2px; text-transform:uppercase; color:var(--muted2);
+  }
+  .tabla-row {
+    display:grid; grid-template-columns:1fr 1fr;
+    border-bottom:1px solid var(--border);
+    gap:0;
+  }
+  .tabla-row:last-child { border-bottom:none; }
+  .tabla-cel {
+    padding:14px 16px; font-size:13px; line-height:1.5;
+  }
+  .tabla-cel:first-child {
+    border-right:1px solid var(--border);
+    color:var(--muted2); font-weight:700;
+  }
+  .tabla-cel:last-child { color:var(--white); }
+  .tabla-cel .dice { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+
+  /* ── DÍAS POST-ZOOM ── */
+  .dia-strip {
+    display:flex; align-items:center; gap:10px;
+    margin:0 16px 12px; padding:12px 16px;
+    border-radius:10px; border:1px solid;
+  }
+  .dia-circle {
+    width:40px; height:40px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Syne',sans-serif; font-size:14px; font-weight:800;
+    flex-shrink:0;
+  }
+  .dia-info-title { font-family:'Syne',sans-serif; font-size:15px; font-weight:800; color:#fff; }
+  .dia-info-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* ── REGLAS FINALES GRID ── */
+  .reglas-grid {
+    padding:0 16px 40px;
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .regla-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:18px 16px;
+    position:relative; overflow:hidden;
+  }
+  .regla-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  }
+  .rc-gold::before { background:var(--gold); }
+  .rc-wa::before   { background:var(--wa); }
+  .rc-zm::before   { background:var(--zm); }
+  .rc-pz::before   { background:var(--pz); }
+  .rc-re::before   { background:var(--re); }
+  .rg-num { font-family:'Syne',sans-serif; font-size:26px; font-weight:800; line-height:1; margin-bottom:8px; opacity:.3; }
+  .rc-gold .rg-num { color:var(--gold); }
+  .rc-wa .rg-num   { color:var(--wa); }
+  .rc-zm .rg-num   { color:var(--zm); }
+  .rc-pz .rg-num   { color:var(--pz); }
+  .rc-re .rg-num   { color:var(--re); }
+  .rg-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:800; color:#fff; margin-bottom:6px; }
+  .rg-text { font-size:12px; color:var(--muted); line-height:1.5; }
+
+  /* ── FOOTER ── */
+  .footer { background:#000; border-top:1px solid var(--border); padding:30px 20px; text-align:center; }
+  .footer-brand { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; letter-spacing:7px; color:var(--gold); margin-bottom:6px; }
+  .footer-sub { font-size:11px; color:#444; letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="h-mod">AUREX · Módulo 3</div>
+  <h1 class="h-title">El Arte<br>del <span>Cierre</span></h1>
+  <p class="h-sub">Puedes tener el mejor prospecto del mundo — pero si no sabes cerrar, lo pierdes. Aquí tienes todo lo que necesitas.</p>
+</div>
+
+<!-- ALERTA INTRO -->
+<div class="alerta">
+  <div class="alerta-tag">🔐 Lee esto primero</div>
+  <div class="alerta-text">
+    Este módulo es el más importante del sistema. <strong>Estudia esto. Practica esto. Duplica esto.</strong><br><br>
+    Está dividido en 3 momentos exactos. Cada uno tiene su lugar — no se mezclan, no se improvisan.
+  </div>
+</div>
+
+<!-- MAPA NAVEGABLE -->
+<div class="mapa-wrap">
+  <div class="mapa-title">🗺 Los 3 momentos del cierre — toca para ir directo</div>
+  <div class="mapa-row" onclick="ir('cierre-wa')">
+    <div class="mapa-dot" style="background:var(--wa)"></div>
+    <div class="mapa-num" style="color:var(--wa)">1</div>
+    <div class="mapa-nombre">Cierre por WhatsApp</div>
+    <div class="mapa-arr">→</div>
+  </div>
+  <div class="mapa-row" onclick="ir('cierre-zoom')">
+    <div class="mapa-dot" style="background:var(--zm)"></div>
+    <div class="mapa-num" style="color:var(--zm)">2</div>
+    <div class="mapa-nombre">Cierre en el Zoom</div>
+    <div class="mapa-arr">→</div>
+  </div>
+  <div class="mapa-row" onclick="ir('cierre-postzoom')">
+    <div class="mapa-dot" style="background:var(--pz)"></div>
+    <div class="mapa-num" style="color:var(--pz)">3</div>
+    <div class="mapa-nombre">Cierre post-Zoom (5 días)</div>
+    <div class="mapa-arr">→</div>
+  </div>
+  <div class="mapa-row" onclick="ir('respuestas-rapidas')">
+    <div class="mapa-dot" style="background:var(--gold)"></div>
+    <div class="mapa-num" style="color:var(--gold)">+</div>
+    <div class="mapa-nombre">Respuestas rápidas a objeciones</div>
+    <div class="mapa-arr">→</div>
+  </div>
+  <div class="mapa-row" onclick="ir('reactivacion')">
+    <div class="mapa-dot" style="background:var(--re)"></div>
+    <div class="mapa-num" style="color:var(--re)">R</div>
+    <div class="mapa-nombre">Reactivación de prospectos fríos</div>
+    <div class="mapa-arr">→</div>
+  </div>
+  <div class="mapa-row" onclick="ir('reglas-cierre')">
+    <div class="mapa-dot" style="background:var(--muted)"></div>
+    <div class="mapa-num" style="color:var(--muted)">★</div>
+    <div class="mapa-nombre">Las 5 Reglas del Cierre</div>
+    <div class="mapa-arr">→</div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  1 — CIERRE POR WHATSAPP
+════════════════════════════════ -->
+<div id="cierre-wa" class="sec-head">
+  <div class="sec-badge bwa">💬 Momento 1</div>
+  <div class="sec-title">Cierre por<br>WhatsApp</div>
+  <div class="sec-intro">La persona vio los videos y respondió positivamente. Es el momento de ir al cierre — antes de invitarla al Zoom.</div>
+</div>
+
+<div class="regla-oro ro-wa" style="margin:0 16px 16px;">
+  <div class="ro-icon">⚠️</div>
+  <div>
+    <div class="ro-label">Regla de Oro</div>
+    <div class="ro-text"><strong>Nunca mandes el precio sin antes preguntar qué les pareció.</strong> El precio sin contexto emocional siempre genera rechazo.</div>
+  </div>
+</div>
+
+<!-- PASO 1 -->
+<div class="paso-label" style="color:var(--wa)">— PASO 1 · La pregunta que abre el cierre</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--wa-bg); color:var(--wa);">1</div>
+      <div class="msg-bar-name">Después de que vio los videos</div>
+    </div>
+    <div class="msg-bar-tag">WhatsApp</div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="wa-p1">Oye, ¿pudiste ver los videos?
+¿Qué fue lo que más te llamó la atención?</div>
+    <button class="copy-btn" onclick="cp('wa-p1',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Por qué primero esto</strong>Espera su respuesta. Lo que diga te dice exactamente dónde está emocionalmente. Nunca vayas al precio sin pasar por aquí.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ÁRBOL WA -->
+<div class="arbol">
+  <div class="arbol-hdr">🔀 Según lo que responda</div>
+
+  <!-- POSITIVO -->
+  <div class="rama">
+    <div class="rama-hdr">
+      <div class="rama-dot" style="background:var(--ok)"></div>
+      <div class="rama-if">✅ Si responde positivo — "me gustó", "se ve interesante", "quiero saber más"</div>
+    </div>
+    <div class="rama-body">
+      <div class="rama-sublabel">Vas directo al cierre</div>
+      <div class="burbuja" id="wa-pos">Me alegra que lo veas así.
+
+Mira, lo que yo te recomiendo es que te posiciones pronto.
+
+¿Por qué?
+
+Porque en un sistema de estructuras el posicionamiento temprano te da ventaja real — los que entran después de ti fortalecen tu estructura, no al revés.
+
+¿Tienes alguna duda puntual que necesites resolver para tomar la decisión hoy?</div>
+      <button class="copy-btn" onclick="cp('wa-pos',this)">📋 Copiar mensaje</button>
+    </div>
+  </div>
+
+  <!-- PRECIO -->
+  <div class="rama">
+    <div class="rama-hdr">
+      <div class="rama-dot" style="background:var(--gold)"></div>
+      <div class="rama-if">💰 Si pregunta el precio</div>
+    </div>
+    <div class="rama-body">
+      <div class="rama-sublabel">Das el precio con contexto completo</div>
+      <div class="burbuja" id="wa-precio">La activación completa es un único pago de 207 dólares.
+
+Con eso activas los 4 programas del ecosistema desde el inicio — uLime, uBitlime, uAuto y uHouse.
+
+No hay mensualidades.
+No hay pagos ocultos.
+No hay cargos recurrentes.
+
+¿Eso está dentro de lo que tenías en mente?</div>
+      <button class="copy-btn" onclick="cp('wa-precio',this)">📋 Copiar mensaje</button>
+      <div class="insight" style="margin-top:4px;">
+        <div class="insight-icon">💡</div>
+        <div class="insight-text"><strong>La pregunta del final es clave</strong>"¿Está dentro de lo que tenías en mente?" no es una trampa — es una puerta. Si dice sí, cierras. Si dice no, descubres la objeción real.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PENSARLO -->
+  <div class="rama">
+    <div class="rama-hdr">
+      <div class="rama-dot" style="background:var(--pz)"></div>
+      <div class="rama-if">🤔 Si dice "déjame pensarlo"</div>
+    </div>
+    <div class="rama-body">
+      <div class="rama-sublabel">No presiones — encuentra la objeción real</div>
+      <div class="burbuja" id="wa-pensar">Totalmente válido.
+
+Dime una cosa — ¿qué es específicamente lo que necesitas pensar?
+
+¿Es algo del sistema que no quedó claro?
+
+¿O es algo más personal como el momento o los recursos?
+
+Dímelo con confianza — para eso estoy aquí.</div>
+      <button class="copy-btn" onclick="cp('wa-pensar',this)">📋 Copiar mensaje</button>
+
+      <div class="rama-sublabel" style="margin-top:14px;">Cuando dice la objeción — resuelves y regresas al cierre</div>
+      <div class="burbuja" id="wa-recierre">¿Eso era lo único que te frenaba?
+
+Entonces ya tienes todo lo que necesitas para decidir.
+
+Te guío en el proceso de activación ahorita mismo — son 10 minutos y listo.
+
+¿Arrancamos?</div>
+      <button class="copy-btn" onclick="cp('wa-recierre',this)">📋 Copiar mensaje</button>
+    </div>
+  </div>
+
+  <!-- ZOOM -->
+  <div class="rama">
+    <div class="rama-hdr">
+      <div class="rama-dot" style="background:var(--zm)"></div>
+      <div class="rama-if">📹 Si sigue dudando — la llevas al Zoom</div>
+    </div>
+    <div class="rama-body">
+      <div class="rama-sublabel">Invitación al Zoom con contexto claro</div>
+      <div class="burbuja" id="wa-zoom">Perfecto, lo entiendo.
+
+Lo que te propongo es que vengas al Zoom esta semana — donde lo ves todo en vivo: los números, la lógica completa, cómo empieza el primer cobro.
+
+Con toda esa información ya decides con claridad.
+
+¿Cuándo tienes 45 minutos?
+Tenemos sesión lunes, martes, miércoles o jueves en vivo.</div>
+      <button class="copy-btn" onclick="cp('wa-zoom',this)">📋 Copiar mensaje</button>
+    </div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  2 — CIERRE EN EL ZOOM
+════════════════════════════════ -->
+<div id="cierre-zoom" class="sec-head">
+  <div class="sec-badge bzm">🎥 Momento 2</div>
+  <div class="sec-title">Cierre en<br>el Zoom</div>
+  <div class="sec-intro">Al final de cada presentación en vivo — antes de cerrar la sesión. Este es el momento de mayor temperatura emocional.</div>
+</div>
+
+<div class="regla-oro ro-zm" style="margin:0 16px 16px;">
+  <div class="ro-icon">⚠️</div>
+  <div>
+    <div class="ro-label">Regla de Oro</div>
+    <div class="ro-text"><strong>El cierre en Zoom siempre empieza con una pregunta — nunca con información.</strong> La información ya la dieron. Ahora es momento de escuchar.</div>
+  </div>
+</div>
+
+<div class="paso-label" style="color:var(--zm)">— El cierre en vivo — léelo, memorízalo, hazlo tuyo</div>
+
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--zm-bg); color:var(--zm);">▶</div>
+      <div class="msg-bar-name">Cierre grupal — final del Zoom</div>
+    </div>
+    <div class="msg-bar-tag">En vivo</div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="zm-cierre">Me alegra que lo vean así.
+
+Miren — hay algo importante que quiero que entiendan.
+
+Estamos en el momento perfecto. Lime Company apenas está llegando a Latinoamérica.
+
+Los que se posicionan hoy son los que van a tener las estructuras más grandes cuando esto esté en su pico.
+
+Cada semana que pasa es una semana que alguien más ocupa el espacio que pudo ser de ustedes.
+
+¿Quién de los que están aquí está listo para posicionarse hoy?
+
+Escríbanme por WhatsApp ahorita mismo y les guío en el proceso de activación.</div>
+    <button class="copy-btn" onclick="cp('zm-cierre',this)">📋 Copiar mensaje</button>
+
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Después de decir esto</strong>Prepárate para recibir mensajes de WhatsApp inmediatamente. Ten el proceso de activación listo para guiar a cada persona en menos de 10 minutos.</div>
+    </div>
+
+    <div class="etips">
+      <div class="etip">
+        <div class="etip-dot dok">✓</div>
+        <div class="etip-text"><b>Tono:</b> Seguro, calmado, con autoridad. No emocionado ni desesperado. La calma vende más que el entusiasmo.</div>
+      </div>
+      <div class="etip">
+        <div class="etip-dot dok">✓</div>
+        <div class="etip-text"><b>Después del Zoom:</b> Manda el mensaje del Día 0 del Módulo de Seguimiento a quien no se activó ese mismo día.</div>
+      </div>
+      <div class="etip">
+        <div class="etip-dot dno">✕</div>
+        <div class="etip-text"><b>No cierres el Zoom sin decir esto.</b> Cada sesión sin cierre explícito es dinero que se va.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  3 — CIERRE POST-ZOOM (5 DÍAS)
+════════════════════════════════ -->
+<div id="cierre-postzoom" class="sec-head">
+  <div class="sec-badge bpz">📅 Momento 3</div>
+  <div class="sec-title">Cierre<br>Post-Zoom</div>
+  <div class="sec-intro">Asistió al Zoom pero no se activó ese día. Tienes 5 días para cerrar antes de que el prospecto se enfríe. Sigue la secuencia — no improvises.</div>
+</div>
+
+<div class="regla-oro ro-pz" style="margin:0 16px 16px;">
+  <div class="ro-icon">⚠️</div>
+  <div>
+    <div class="ro-label">Regla de Oro</div>
+    <div class="ro-text"><strong>Cada día tiene un recurso y un objetivo específico.</strong> No es repetición — es construcción. Cada mensaje ataca desde un ángulo diferente.</div>
+  </div>
+</div>
+
+<!-- DÍA 0 -->
+<div class="dia-strip" style="background:rgba(212,168,67,.06); border-color:rgba(212,168,67,.2);">
+  <div class="dia-circle" style="background:rgba(212,168,67,.15); color:var(--gold);">0</div>
+  <div>
+    <div class="dia-info-title">Día 0 — Inmediato al terminar</div>
+    <div class="dia-info-sub">🔥 Máximo 5 minutos después del Zoom</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(212,168,67,.15); color:var(--gold);">0</div>
+      <div class="msg-bar-name">Primer mensaje post-Zoom</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d0">[Nombre], muchas felicidades por haberte dado la oportunidad de escuchar algo diferente hoy. 🎉
+
+Eso ya dice mucho de ti.
+
+¿Qué fue lo que más te gustó de todo lo que viste?</div>
+    <button class="copy-btn" onclick="cp('pz-d0',this)">📋 Copiar mensaje</button>
+
+    <div class="arbol" style="margin:0 0 0 0; border-radius:10px;">
+      <div class="arbol-hdr">Si responde — actúas así</div>
+      <div class="rama">
+        <div class="rama-hdr">
+          <div class="rama-dot" style="background:var(--ok)"></div>
+          <div class="rama-if">Responde positivo → Cierre directo</div>
+        </div>
+        <div class="rama-body">
+          <div class="burbuja" id="pz-d0-pos">Me alegra mucho que lo veas así.
+
+Lo que yo te recomiendo es que te posiciones hoy.
+
+¿Tienes alguna duda puntual que necesites resolver para tomar la decisión?
+
+Te guío en el proceso — son 10 minutos y listo. ¿Arrancamos?</div>
+          <button class="copy-btn" onclick="cp('pz-d0-pos',this)">📋 Copiar mensaje</button>
+        </div>
+      </div>
+      <div class="rama">
+        <div class="rama-hdr">
+          <div class="rama-dot" style="background:var(--pz)"></div>
+          <div class="rama-if">Dice "lo tengo que pensar" → Pregunta la razón</div>
+        </div>
+        <div class="rama-body">
+          <div class="burbuja" id="pz-d0-pensar">Totalmente válido.
+
+Dime — ¿qué es específicamente lo que necesitas pensar?
+
+¿Es algo del sistema que no quedó claro? ¿O es algo más personal?
+
+Dímelo — para eso estoy aquí.</div>
+          <button class="copy-btn" onclick="cp('pz-d0-pensar',this)">📋 Copiar mensaje</button>
+        </div>
+      </div>
+      <div class="rama">
+        <div class="rama-hdr">
+          <div class="rama-dot" style="background:var(--muted)"></div>
+          <div class="rama-if">Dice "mañana te confirmo" → Aceptas con anticipación</div>
+        </div>
+        <div class="rama-body">
+          <div class="burbuja" id="pz-d0-manana">Perfecto, lo respeto.
+
+Mañana en la mañana te mando algo que responde la única pregunta que queda después de ver todo esto.
+
+Pero [Nombre] — los que arrancan rápido son los que mejor se posicionan.
+
+Duérmelo y mañana hablamos. 🤝</div>
+          <button class="copy-btn" onclick="cp('pz-d0-manana',this)">📋 Copiar mensaje</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DÍA 1 -->
+<div class="dia-strip" style="background:rgba(91,196,160,.06); border-color:rgba(91,196,160,.2);">
+  <div class="dia-circle" style="background:rgba(91,196,160,.15); color:var(--wa);">1</div>
+  <div>
+    <div class="dia-info-title">Día 1 — Argumento financiero</div>
+    <div class="dia-info-sub">💡 "¿De dónde sale el dinero? ¿Por qué es sostenible?"</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(91,196,160,.15); color:var(--wa);">1</div>
+      <div class="msg-bar-name">Mensaje + video financiero</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d1">[Nombre], te decía que te iba a mandar algo.
+
+La pregunta que más me hacen es:
+"¿De dónde sale el dinero? ¿Por qué esto es sostenible?"
+
+Este video lo explica muy claro.
+
+🔗 [VIDEO ARGUMENTO FINANCIERO]
+
+Míralo cuando puedas y me dices qué te pareció.</div>
+    <button class="copy-btn" onclick="cp('pz-d1',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Valor que transmites</strong>Una empresa que puede explicar de dónde viene su dinero con claridad — es una empresa en la que se puede confiar. Eso es lo que estás mostrando.</div>
+    </div>
+  </div>
+</div>
+
+<!-- DÍA 2 -->
+<div class="dia-strip" style="background:rgba(91,155,213,.06); border-color:rgba(91,155,213,.2);">
+  <div class="dia-circle" style="background:rgba(91,155,213,.15); color:var(--zm);">2</div>
+  <div>
+    <div class="dia-info-title">Día 2 — Testimonios de carros</div>
+    <div class="dia-info-sub">❤️ Personas reales — resultados reales</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(91,155,213,.15); color:var(--zm);">2</div>
+      <div class="msg-bar-name">Mensaje + videos testimonios</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d2">Hoy te quiero mostrar algo diferente a números.
+
+Estas son personas reales de nuestra comunidad.
+
+🎥 [VIDEO TESTIMONIOS — CARROS]
+
+¿Con cuál te identificas más?</div>
+    <button class="copy-btn" onclick="cp('pz-d2',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>La pregunta final activa la esperanza</strong>"¿Con cuál te identificas más?" la hace verse a sí misma en el resultado. Es más poderoso que cualquier argumento.</div>
+    </div>
+  </div>
+</div>
+
+<!-- DÍA 3 -->
+<div class="dia-strip" style="background:rgba(201,126,58,.06); border-color:rgba(201,126,58,.2);">
+  <div class="dia-circle" style="background:rgba(201,126,58,.15); color:#C97E3A;">3</div>
+  <div>
+    <div class="dia-info-title">Día 3 — Tu historia personal</div>
+    <div class="dia-info-sub">🎙️ Audio o video tuyo de 60 segundos</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(201,126,58,.15); color:#C97E3A;">3</div>
+      <div class="msg-bar-name">Mensaje + tu historia</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d3">[Nombre], hoy no te mando información del sistema.
+
+Te mando algo más personal.
+
+🎙️ [AUDIO O VIDEO TUYO — 60 segundos]
+
+Antes de entrar yo también tuve exactamente las mismas dudas que tú tienes ahorita.
+
+¿Qué es lo que todavía te frena a ti?</div>
+    <button class="copy-btn" onclick="cp('pz-d3',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Por qué tu historia en día 3</strong>Ya recibió argumentos, ya vio testimonios. Hoy lo que necesita es verte como persona real — no como vendedora. Tu vulnerabilidad genera más confianza que tu éxito.</div>
+    </div>
+  </div>
+</div>
+
+<!-- DÍA 4 -->
+<div class="dia-strip" style="background:rgba(169,123,212,.06); border-color:rgba(169,123,212,.2);">
+  <div class="dia-circle" style="background:rgba(169,123,212,.15); color:var(--pz);">4</div>
+  <div>
+    <div class="dia-info-title">Día 4 — Testimonios de cobros</div>
+    <div class="dia-info-sub">💳 Pantallazos y videos de primeros cobros reales</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(169,123,212,.15); color:var(--pz);">4</div>
+      <div class="msg-bar-name">Mensaje + evidencia de cobros</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d4">[Nombre], mira esto.
+
+📱 [VIDEO O PANTALLAZOS DE COBROS REALES]
+
+Estas son personas reales de nuestro equipo.
+
+Su primer cobro llegó antes de lo que esperaban.
+
+¿Qué necesitas para tomar tu decisión?
+
+Dime qué te falta y lo resolvemos juntos ahorita.</div>
+    <button class="copy-btn" onclick="cp('pz-d4',this)">📋 Copiar mensaje</button>
+  </div>
+</div>
+
+<!-- DÍA 5 -->
+<div class="dia-strip" style="background:rgba(224,112,112,.06); border-color:rgba(224,112,112,.2);">
+  <div class="dia-circle" style="background:rgba(224,112,112,.15); color:var(--re);">5</div>
+  <div>
+    <div class="dia-info-title">Día 5 — Cierre definitivo</div>
+    <div class="dia-info-sub">🚪 El último intento directo y con dignidad</div>
+  </div>
+</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:rgba(224,112,112,.15); color:var(--re);">5</div>
+      <div class="msg-bar-name">Mensaje de cierre definitivo</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="pz-d5">[Nombre], llevamos varios días compartiendo información.
+
+No quiero presionarte — pero sí quiero ser directa.
+
+Las personas que más resultados tienen en este sistema son las que deciden rápido y arrancan rápido.
+
+No porque sean impulsivas — sino porque entienden que el mejor momento siempre es hoy.
+
+¿Qué necesitas para tomar tu decisión?
+
+Dime qué te falta y lo resolvemos juntos ahorita mismo.</div>
+    <button class="copy-btn" onclick="cp('pz-d5',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Si después de este mensaje no hay respuesta</strong>No mandes nada más esta semana. Pasa al módulo de Reactivación. El que persigue espanta — el que aparece con valor, atrae.</div>
+    </div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  RESPUESTAS RÁPIDAS
+════════════════════════════════ -->
+<div id="respuestas-rapidas" class="sec-head">
+  <div class="sec-badge bgold">⚡ Respuestas Rápidas</div>
+  <div class="sec-title">Cuando dice...<br>Tú dices...</div>
+  <div class="sec-intro">Las 7 situaciones más comunes del cierre. Respuesta exacta para cada una. Sin improvisar.</div>
+</div>
+
+<div class="tabla-wrap">
+  <div class="tabla-hdr">Guía de respuesta inmediata</div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "Me interesa"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      ¿Arrancamos hoy?
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "Quiero pensarlo"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      ¿Qué específicamente necesitas pensar?
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "No tengo dinero"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      ¿Cuándo sí tendrías los 207? Lo agendamos para ese día.
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "No conozco a nadie"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      No necesitas conocer a nadie para empezar. El sistema y el equipo te apoyan desde el día uno.
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "Ya perdí dinero antes"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      ¿Qué fue lo que pasó? Cuéntame — así te explico en qué es diferente esto.
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "Mañana te digo"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      Perfecto. Mañana te mando algo corto. Pero recuerda — los que arrancan rápido se posicionan mejor.
+    </div>
+  </div>
+
+  <div class="tabla-row">
+    <div class="tabla-cel">
+      <div class="dice">Dice</div>
+      "No es para mí"
+    </div>
+    <div class="tabla-cel">
+      <div class="dice">Tú dices</div>
+      Lo respeto. ¿Puedo preguntarte qué fue lo que no te convenció? Solo para entender.
+    </div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  REACTIVACIÓN
+════════════════════════════════ -->
+<div id="reactivacion" class="sec-head">
+  <div class="sec-badge bre">🔄 Reactivación</div>
+  <div class="sec-title">Prospectos<br>que se enfriaron</div>
+  <div class="sec-intro">Días o semanas sin respuesta. No los abandones. Usa estos 5 mensajes en secuencia — uno por semana. Nunca menciones que llevas tiempo sin hablar.</div>
+</div>
+
+<div class="regla-oro ro-gold" style="margin:0 16px 16px;">
+  <div class="ro-icon">⚠️</div>
+  <div>
+    <div class="ro-label">Regla de Oro — Reactivación</div>
+    <div class="ro-text"><strong>Nunca digas "quería saber si ya te decidiste."</strong> Eso mata cualquier posibilidad. Siempre llega con algo de valor primero.</div>
+  </div>
+</div>
+
+<!-- G1 -->
+<div class="paso-label" style="color:var(--re)">— GUIÓN 1 · Reapareces con novedad</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--re-bg); color:var(--re);">G1</div>
+      <div class="msg-bar-name">Primer contacto de reactivación</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="re-g1">Hola [Nombre], ¿cómo has estado?
+
+No te escribo para presionarte con nada.
+
+Solo quería contarte algo que pasó esta semana en nuestra comunidad que creo que te va a interesar.
+
+¿Tienes un momento? 👀</div>
+    <button class="copy-btn" onclick="cp('re-g1',this)">📋 Copiar mensaje</button>
+  </div>
+</div>
+
+<!-- G2 -->
+<div class="paso-label" style="color:var(--re)">— GUIÓN 2 · Semana siguiente</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--re-bg); color:var(--re);">G2</div>
+      <div class="msg-bar-name">Novedad + urgencia suave</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="re-g2">Hola [Nombre], ¿todo bien?
+
+Oye, esta semana pasó algo dentro del sistema y de inmediato pensé en ti.
+
+Sé que lo estabas evaluando y no quería que te lo perdieras.
+
+¿Te puedo contar en 2 minutos?</div>
+    <button class="copy-btn" onclick="cp('re-g2',this)">📋 Copiar mensaje</button>
+  </div>
+</div>
+
+<!-- G3 -->
+<div class="paso-label" style="color:var(--re)">— GUIÓN 3 · Semana 3 — pregunta directa sin rodeos</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--re-bg); color:var(--re);">G3</div>
+      <div class="msg-bar-name">Pregunta directa con elegancia</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="re-g3">Hola [Nombre], ¿cómo vas?
+
+Oye, hace unas semanas te compartí información sobre lo que estoy construyendo y no supe si llegaste a verlo completo.
+
+Sin rodeos — ¿qué fue lo que no te convenció?
+
+Pregunto porque si hay algo que no quedó claro me gustaría resolverlo.
+
+Y si definitivamente no es para ti — también está bien, te lo respeto. 🤝</div>
+    <button class="copy-btn" onclick="cp('re-g3',this)">📋 Copiar mensaje</button>
+  </div>
+</div>
+
+<!-- G4 -->
+<div class="paso-label" style="color:var(--re)">— GUIÓN 4 · Semana 4 — cobro real como evidencia</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--re-bg); color:var(--re);">G4</div>
+      <div class="msg-bar-name">Evidencia + cierre suave</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="re-g4">[Nombre], perdona que te escriba de nuevo.
+
+Prometo que es la última vez si no es el momento para ti.
+
+Pero esta semana alguien de nuestra comunidad recibió su primer cobro y quería que lo vieras.
+
+📱 [PANTALLAZO O VIDEO]
+
+No para presionarte. Solo para que sepas que el sistema funciona y que cuando estés lista aquí seguimos.
+
+¿Cómo estás tú? 👋</div>
+    <button class="copy-btn" onclick="cp('re-g4',this)">📋 Copiar mensaje</button>
+  </div>
+</div>
+
+<!-- G5 -->
+<div class="paso-label" style="color:var(--re)">— GUIÓN 5 · Cierre de ciclo con dignidad</div>
+<div class="msg-card">
+  <div class="msg-bar">
+    <div class="msg-bar-left">
+      <div class="msg-num" style="background:var(--re-bg); color:var(--re);">G5</div>
+      <div class="msg-bar-name">Liberación elegante</div>
+    </div>
+  </div>
+  <div class="msg-body">
+    <div class="burbuja" id="re-g5">[Nombre], oye —
+
+Entiendo que el momento no fue el correcto y lo respeto completamente.
+
+Solo quiero que sepas que cuando las cosas cambien o cuando estés lista para explorar algo diferente —
+
+aquí voy a estar.
+
+Sin presión. Sin fechas límite.
+
+El sistema sigue creciendo y tu lugar sigue disponible.
+
+Cuídate mucho. 🍋</div>
+    <button class="copy-btn" onclick="cp('re-g5',this)">📋 Copiar mensaje</button>
+    <div class="insight">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text"><strong>Después del Guión 5</strong>Silencio de 30 días. Luego vuelves con el Guión 1 como si fuera la primera vez. La elegancia con que cierras el ciclo define si regresan o no.</div>
+    </div>
+  </div>
+</div>
+
+<div class="sep"></div>
+
+<!-- ════════════════════════════════
+  REGLAS DEL CIERRE
+════════════════════════════════ -->
+<div id="reglas-cierre" class="sec-head">
+  <div class="sec-badge bgold">★ Fundamentos</div>
+  <div class="sec-title">Las 5 Reglas<br>del Cierre</div>
+  <div class="sec-intro">Estas reglas aplican en los 3 momentos. Sin excepción.</div>
+</div>
+
+<div class="reglas-grid">
+
+  <div class="regla-card rc-gold">
+    <div class="rg-num">01</div>
+    <div class="rg-title">Pregunta primero</div>
+    <div class="rg-text">Nunca des información sin antes preguntar qué les pareció. Quien pregunta controla la conversación.</div>
+  </div>
+
+  <div class="regla-card rc-wa">
+    <div class="rg-num">02</div>
+    <div class="rg-title">Encuentra la objeción real</div>
+    <div class="rg-text">"Lo tengo que pensar" no es objeción — es señal de que hay algo detrás. Pregunta qué es específicamente.</div>
+  </div>
+
+  <div class="regla-card rc-zm">
+    <div class="rg-num">03</div>
+    <div class="rg-title">Resuelve y regresa</div>
+    <div class="rg-text">Después de resolver una objeción siempre regresa al cierre: "¿Eso era lo único? ¿Arrancamos?"</div>
+  </div>
+
+  <div class="regla-card rc-pz">
+    <div class="rg-num">04</div>
+    <div class="rg-title">Sabe cuándo soltar</div>
+    <div class="rg-text">Si resolviste 2 objeciones y sigue dudando — deja el recurso del día siguiente. No presiones más.</div>
+  </div>
+
+  <div class="regla-card rc-re" style="grid-column:span 2;">
+    <div class="rg-num">05</div>
+    <div class="rg-title">El seguimiento es el cierre</div>
+    <div class="rg-text">El 70% de los cierres no pasan el mismo día del Zoom — pasan en los días siguientes. El que hace seguimiento factura. El que no, regala prospectos.</div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-brand">AUREX</div>
+  <div class="footer-sub">Módulo 3 · Cierres · @aletorreslatam</div>
+</div>
+
+<script>
+function cp(id, btn) {
+  const el = document.getElementById(id);
+  const txt = el.innerText.trim();
+  const orig = btn.innerHTML;
+
+  function exito() {
+    btn.innerHTML = '✅ Copiado!';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('ok'); }, 2200);
+  }
+
+  function fallback() {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); exito(); }
+    catch(e) { btn.innerHTML = '⚠️ Copia manualmente'; setTimeout(() => { btn.innerHTML = orig; }, 3000); }
+    document.body.removeChild(ta);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(exito).catch(fallback);
+  } else { fallback(); }
+}
+
+function ir(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+</script>
+</body>
+</html>
